@@ -26,11 +26,12 @@ export class UserPrismaRepository implements IUserRepository {
   async findAll(page: number, limit: number): Promise<{ users: User[]; total: number }> {
     const [rows, total] = await Promise.all([
       this.prisma.user.findMany({
+        where: { deletedAt: null },
         orderBy: { createdAt: 'desc' },
         skip: (page - 1) * limit,
         take: limit,
       }),
-      this.prisma.user.count(),
+      this.prisma.user.count({ where: { deletedAt: null } }),
     ]);
     return { users: rows.map((r) => this.toEntity(r)), total };
   }
@@ -38,6 +39,7 @@ export class UserPrismaRepository implements IUserRepository {
   async searchByEmailOrName(query: string, limit = 10): Promise<User[]> {
     const rows = await this.prisma.user.findMany({
       where: {
+        deletedAt: null,
         OR: [
           { email: { contains: query, mode: 'insensitive' } },
           { name: { contains: query, mode: 'insensitive' } },
@@ -83,6 +85,28 @@ export class UserPrismaRepository implements IUserRepository {
     });
   }
 
+  async hasPurchaseHistory(id: string): Promise<boolean> {
+    const [orders, participaciones] = await Promise.all([
+      this.prisma.order.count({ where: { userId: id } }),
+      this.prisma.participacion.count({ where: { usuarioId: id } }),
+    ]);
+    return orders + participaciones > 0;
+  }
+
+  async softDelete(id: string): Promise<void> {
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id },
+        data: { isActive: false, deletedAt: new Date() },
+      }),
+      this.prisma.refreshToken.deleteMany({ where: { userId: id } }),
+    ]);
+  }
+
+  async hardDelete(id: string): Promise<void> {
+    await this.prisma.user.delete({ where: { id } });
+  }
+
   private toEntity(row: any): User {
     return User.reconstitute({
       id: row.id, email: row.email,
@@ -93,6 +117,7 @@ export class UserPrismaRepository implements IUserRepository {
       twoFactorSecret: row.twoFactorSecret,
       twoFactorEnabled: row.twoFactorEnabled,
       isActive: row.isActive ?? true,
+      deletedAt: row.deletedAt ?? null,
       createdAt: row.createdAt, updatedAt: row.updatedAt,
     } as UserProps);
   }

@@ -30,7 +30,7 @@ export class RefreshUseCase {
     await this.tokenRepo.revoke(stored.id);
 
     const user = await this.userRepo.findById(stored.userId);
-    if (!user) throw new UnauthorizedException('User not found');
+    if (!user || user.isDeleted()) throw new UnauthorizedException('User not found');
 
     return this.issueTokens(user);
   }

@@ -63,6 +63,15 @@ describe('RefreshUseCase', () => {
     expect(result).toEqual({ accessToken: 'new-at', refreshToken: 'new-rt' });
   });
 
+  it('throws when the user was soft deleted', async () => {
+    mockTokenRepo.findByTokenHash.mockResolvedValue(fakeRecord());
+    mockUserRepo.findById.mockResolvedValue(
+      User.reconstitute({ ...fakeUser().toPersistence(), deletedAt: new Date() }),
+    );
+    await expect(useCase.execute('raw-token')).rejects.toThrow(UnauthorizedException);
+    expect(mockTokenRepo.create).not.toHaveBeenCalled();
+  });
+
   it('throws when token not found', async () => {
     mockTokenRepo.findByTokenHash.mockResolvedValue(null);
     await expect(useCase.execute('bad-token')).rejects.toThrow(UnauthorizedException);

@@ -32,6 +32,9 @@ export class GoogleLoginUseCase {
     if (!user) {
       const byEmail = await this.userRepo.findByEmail(profile.email.toLowerCase());
       if (byEmail) {
+        if (!this.authDomain.canLogin(byEmail)) {
+          throw new UnauthorizedException('Account not available');
+        }
         byEmail.setGoogleId(profile.googleId);
         await this.userRepo.update(byEmail);
         user = byEmail;

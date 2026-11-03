@@ -8,6 +8,7 @@ import { PaymentPrismaRepository } from '../../infrastructure/payments/payment.p
 import { ListUsersUseCase } from '../../application/admin/use-cases/list-users.usecase';
 import { ChangeUserRoleUseCase } from '../../application/admin/use-cases/change-user-role.usecase';
 import { SetUserActiveUseCase } from '../../application/admin/use-cases/set-user-active.usecase';
+import { DeleteUserUseCase } from '../../application/admin/use-cases/delete-user.usecase';
 import { ListAuditLogsUseCase } from '../../application/admin/use-cases/list-audit-logs.usecase';
 import { GetAdminStatsUseCase } from '../../application/admin/use-cases/get-admin-stats.usecase';
 import { SearchClientsUseCase } from '../../application/admin/use-cases/search-clients.usecase';
@@ -29,6 +30,7 @@ import { ConcursosModule } from '../concursos/concursos.module';
     ListUsersUseCase,
     ChangeUserRoleUseCase,
     SetUserActiveUseCase,
+    DeleteUserUseCase,
     ListAuditLogsUseCase,
     GetAdminStatsUseCase,
     SearchClientsUseCase,

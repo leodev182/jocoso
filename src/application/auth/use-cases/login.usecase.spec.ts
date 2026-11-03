@@ -67,6 +67,13 @@ describe('LoginUseCase', () => {
     expect(mockTokenRepo.create).not.toHaveBeenCalled();
   });
 
+  it('throws UnauthorizedException when the user was soft deleted', async () => {
+    const deleted = User.reconstitute({ ...fakeUser().toPersistence(), deletedAt: new Date() });
+    mockUserRepo.findByEmail.mockResolvedValue(deleted);
+    await expect(useCase.execute('user@test.com', 'pass')).rejects.toThrow(UnauthorizedException);
+    expect(mockTokenRepo.create).not.toHaveBeenCalled();
+  });
+
   it('normalizes email to lowercase before lookup', async () => {
     mockUserRepo.findByEmail.mockResolvedValue(null);
     await expect(useCase.execute('USER@TEST.COM', 'pass')).rejects.toThrow(UnauthorizedException);

@@ -1,17 +1,19 @@
 import {
-  Controller, Get, Post, Patch, Body, Param, Query,
+  Controller, Get, Post, Patch, Delete, Body, Param, Query,
   UseGuards, HttpCode, HttpStatus, ParseUUIDPipe, ValidationPipe,
 } from '@nestjs/common';
 import { getEntries } from '../../../infrastructure/logging/log-store';
 import { JwtAuthGuard } from '../../../infrastructure/security/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../infrastructure/security/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Audit } from '../../../infrastructure/audit/audit.decorator';
 import { Role } from '../../../domain/auth/entities/user.entity';
 import { PaginationDto } from '../common/dto/pagination.dto';
 import { ListUsersUseCase } from '../../../application/admin/use-cases/list-users.usecase';
 import { ChangeUserRoleUseCase } from '../../../application/admin/use-cases/change-user-role.usecase';
 import { SetUserActiveUseCase } from '../../../application/admin/use-cases/set-user-active.usecase';
+import { DeleteUserUseCase } from '../../../application/admin/use-cases/delete-user.usecase';
 import { ListAuditLogsUseCase } from '../../../application/admin/use-cases/list-audit-logs.usecase';
 import { GetAdminStatsUseCase } from '../../../application/admin/use-cases/get-admin-stats.usecase';
 import { SearchClientsUseCase } from '../../../application/admin/use-cases/search-clients.usecase';
@@ -30,6 +32,7 @@ export class AdminController {
     private readonly listUsers: ListUsersUseCase,
     private readonly changeRole: ChangeUserRoleUseCase,
     private readonly setUserActive: SetUserActiveUseCase,
+    private readonly deleteUser: DeleteUserUseCase,
     private readonly listAuditLogs: ListAuditLogsUseCase,
     private readonly getStats: GetAdminStatsUseCase,
     private readonly searchClients: SearchClientsUseCase,
@@ -68,6 +71,15 @@ export class AdminController {
     @Body() dto: SetUserActiveDto,
   ) {
     return this.setUserActive.execute(id, dto.isActive);
+  }
+
+  @Delete('users/:id')
+  @Audit({ action: 'USER_DELETE', resource: 'admin' })
+  removeUser(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() actor: { id: string },
+  ) {
+    return this.deleteUser.execute(id, actor.id);
   }
 
   @Get('logs')

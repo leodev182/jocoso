@@ -17,6 +17,7 @@ export interface UserProps {
   twoFactorSecret: string | null;
   twoFactorEnabled: boolean;
   isActive: boolean;
+  deletedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -35,6 +36,7 @@ export class User {
     private isActive: boolean,
     private readonly createdAt: Date,
     private updatedAt: Date,
+    private readonly deletedAt: Date | null = null,
   ) {}
 
   static create(email: string, passwordHash: string): User {
@@ -53,7 +55,7 @@ export class User {
   }
 
   static reconstitute(props: UserProps): User {
-    return new User(props.id, props.email, props.passwordHash, props.googleId, props.name, props.phone, props.role, props.twoFactorSecret, props.twoFactorEnabled, props.isActive, props.createdAt, props.updatedAt);
+    return new User(props.id, props.email, props.passwordHash, props.googleId, props.name, props.phone, props.role, props.twoFactorSecret, props.twoFactorEnabled, props.isActive, props.createdAt, props.updatedAt, props.deletedAt ?? null);
   }
 
   getId(): string { return this.id; }
@@ -66,6 +68,7 @@ export class User {
   getTwoFactorSecret(): string | null { return this.twoFactorSecret; }
   isTwoFactorEnabled(): boolean { return this.twoFactorEnabled; }
   getIsActive(): boolean { return this.isActive; }
+  isDeleted(): boolean { return this.deletedAt !== null; }
 
   updateProfile(name: string | null, phone: string | null): void {
     this.name = name;
