@@ -1,4 +1,4 @@
-import { OrderConfirmationEmailData, ConcursoEmailInfo, ConcursoGanadorEmailData, OwnerOrderNotificationData, OwnerConcursoNotificationData } from '../../application/email/ports/email.port';
+import { OrderConfirmationEmailData, ConcursoEmailInfo, ConcursoGanadorEmailData, OwnerOrderNotificationData, OwnerConcursoNotificationData, ContactMessageEmailData } from '../../application/email/ports/email.port';
 
 const ORIGIN_LABEL: Record<string, string> = {
   WEB: 'MercadoPago',
@@ -354,4 +354,55 @@ export function buildOwnerConcursoNotificationHtml(data: OwnerConcursoNotificati
     </td></tr>
   </table>
 </body></html>`;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function buildContactMessageSubject(name: string): string {
+  return `✉️ Contacto web · ${name.replace(/[\r\n]+/g, ' ').slice(0, 60)}`;
+}
+
+export function buildContactMessageHtml(data: ContactMessageEmailData): string {
+  const row = (label: string, value: string) => `
+            <tr>
+              <td style="padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.06);font-size:13px;color:#64748b;width:120px;">${label}</td>
+              <td style="padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.06);font-size:13px;color:#e2e8f0;">${value}</td>
+            </tr>`;
+  const message = escapeHtml(data.message).replace(/\n/g, '<br/>');
+
+  return `<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"/><title>Contacto web · jocoso.cl</title></head>
+<body style="margin:0;padding:0;background-color:#0d0f14;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#0d0f14;">
+    <tr><td align="center" style="padding:32px 16px;">
+      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background-color:#111318;border-radius:16px;border:1px solid rgba(46,230,255,0.15);overflow:hidden;">
+        <tr>
+          <td style="background:linear-gradient(135deg,#0d0f14,#0d1a2e);padding:24px 32px;border-bottom:1px solid rgba(46,230,255,0.12);">
+            <p style="margin:0;font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.08em;">JOCOSO.CL · Notificación interna</p>
+            <p style="margin:4px 0 0;font-size:18px;font-weight:700;color:#2EE6FF;">✉️ Nuevo mensaje de contacto</p>
+          </td>
+        </tr>
+        <tr><td style="padding:24px 32px;">
+          <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;background:rgba(255,255,255,0.03);border-radius:8px;border:1px solid rgba(255,255,255,0.07);">
+            ${row('Nombre', escapeHtml(data.name))}
+            ${row('Email', escapeHtml(data.email))}
+            ${row('Teléfono', data.phone ? escapeHtml(data.phone) : '—')}
+          </table>
+          <p style="margin:0 0 8px;font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:0.06em;">Mensaje</p>
+          <p style="margin:0;font-size:14px;line-height:1.6;color:#e2e8f0;">${message}</p>
+          <p style="margin:20px 0 0;font-size:12px;color:#64748b;">Responde este correo para contestarle directamente al cliente.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
 }

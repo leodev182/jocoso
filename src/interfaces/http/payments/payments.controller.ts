@@ -83,7 +83,18 @@ export class PaymentsController {
         paymentId: orderId,         // we use orderId to find our payment
         gatewayId: String(mpPaymentId),
         status,
-        raw: mpPayment as any,
+        // Solo lo necesario para auditar el pago: el objeto de MP trae email, RUT y datos
+        // de tarjeta del pagador, que no deben persistirse (minimización, Ley 21.719).
+        raw: {
+          id: mpPayment.id,
+          status: mpPayment.status,
+          status_detail: (mpPayment as any).status_detail,
+          payment_method_id: (mpPayment as any).payment_method_id,
+          payment_type_id: (mpPayment as any).payment_type_id,
+          transaction_amount: (mpPayment as any).transaction_amount,
+          date_approved: (mpPayment as any).date_approved,
+          external_reference: mpPayment.external_reference,
+        },
       });
     } catch (err) {
       this.logger.error(

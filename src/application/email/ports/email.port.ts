@@ -55,11 +55,19 @@ export interface OwnerConcursoNotificationData {
   ganadorFallbackNombre?: string | null;
 }
 
+export interface ContactMessageEmailData {
+  name: string;
+  email: string;
+  phone: string | null;
+  message: string;
+}
+
 export interface IEmailService {
   sendOrderConfirmation(data: OrderConfirmationEmailData): Promise<void>;
   sendConcursoGanador(data: ConcursoGanadorEmailData): Promise<void>;
   sendOwnerOrderNotification(data: OwnerOrderNotificationData): Promise<void>;
   sendOwnerConcursoNotification(data: OwnerConcursoNotificationData): Promise<void>;
+  sendContactMessage(data: ContactMessageEmailData): Promise<void>;
 }
 
 export const EMAIL_SERVICE = Symbol('IEmailService');

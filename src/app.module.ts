@@ -21,6 +21,7 @@ import { AdminModule } from './modules/admin/admin.module';
 import { AddressesModule } from './modules/addresses/addresses.module';
 import { ShipmentsModule } from './modules/shipments/shipments.module';
 import { WishlistModule } from './modules/wishlist/wishlist.module';
+import { ContactModule } from './modules/contact/contact.module';
 import { HealthController } from './interfaces/http/health/health.controller';
 
 @Module({
@@ -64,6 +65,7 @@ import { HealthController } from './interfaces/http/health/health.controller';
     AddressesModule,
     ShipmentsModule,
     WishlistModule,
+    ContactModule,
   ],
   controllers: [HealthController],
   providers: [

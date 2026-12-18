@@ -7,6 +7,7 @@ import {
   ConcursoGanadorEmailData,
   OwnerOrderNotificationData,
   OwnerConcursoNotificationData,
+  ContactMessageEmailData,
 } from '../../application/email/ports/email.port';
 import {
   buildOrderConfirmationHtml,
@@ -17,6 +18,8 @@ import {
   buildOwnerOrderNotificationSubject,
   buildOwnerConcursoNotificationHtml,
   buildOwnerConcursoNotificationSubject,
+  buildContactMessageHtml,
+  buildContactMessageSubject,
 } from './email.template';
 
 @Injectable()
@@ -86,5 +89,20 @@ export class ResendEmailService implements IEmailService {
     } else {
       this.logger.log(`Owner concurso notification sent: ${data.event} - ${data.concursoTitulo}`);
     }
+  }
+
+  async sendContactMessage(data: ContactMessageEmailData): Promise<void> {
+    const { error } = await this.resend.emails.send({
+      from: this.from,
+      to: this.ownerEmail,
+      replyTo: data.email,
+      subject: buildContactMessageSubject(data.name),
+      html: buildContactMessageHtml(data),
+    });
+    if (error) {
+      this.logger.error(`Failed to send contact message: ${JSON.stringify(error)}`);
+      throw new Error(`Resend error: ${error.message}`);
+    }
+    this.logger.log('Contact message forwarded to owner');
   }
 }
