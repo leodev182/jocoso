@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { IOrderRepository } from '../../domain/orders/repositories/order.repository';
-import { Order, OrderStatus, OrderOrigin, OrderProps } from '../../domain/orders/entities/order.entity';
+import { Order, OrderStatus, OrderOrigin, OrderProps, DeliveryMethod } from '../../domain/orders/entities/order.entity';
 
 @Injectable()
 export class OrderPrismaRepository implements IOrderRepository {
@@ -35,7 +35,7 @@ export class OrderPrismaRepository implements IOrderRepository {
     await this.prisma.order.create({
       data: {
         id: d.id, userId: d.userId, addressId: d.addressId,
-        status: d.status as any, origin: d.origin as any,
+        status: d.status as any, origin: d.origin as any, deliveryMethod: d.deliveryMethod as any,
         totalAmount: d.totalAmount,
         items: { create: d.items.map((i) => ({ id: i.id, variantId: i.variantId, quantity: i.quantity, price: i.price })) },
       },
@@ -69,6 +69,7 @@ export class OrderPrismaRepository implements IOrderRepository {
       id: row.id, userId: row.userId, addressId: row.addressId ?? null,
       status: row.status as OrderStatus,
       origin: (row.origin ?? 'WEB') as OrderOrigin,
+      deliveryMethod: (row.deliveryMethod ?? 'SHIPPING') as DeliveryMethod,
       totalAmount: Number(row.totalAmount),
       trackingCode: row.trackingCode ?? null, shippingLabel: row.shippingLabel ?? null,
       customerNotes: row.customerNotes ?? null, adminNotes: row.adminNotes ?? null,

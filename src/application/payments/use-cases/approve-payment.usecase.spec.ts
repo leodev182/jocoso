@@ -2,9 +2,10 @@ import { NotFoundException, UnprocessableEntityException } from '@nestjs/common'
 import { Test } from '@nestjs/testing';
 import { ApprovePaymentUseCase } from './approve-payment.usecase';
 import { Payment, PaymentStatus } from '../../../domain/payments/entities/payment.entity';
-import { Order, OrderStatus, OrderOrigin } from '../../../domain/orders/entities/order.entity';
+import { Order, OrderStatus, OrderOrigin, DeliveryMethod } from '../../../domain/orders/entities/order.entity';
 import { PaymentDomainService } from '../../../domain/payments/services/payment.domain.service';
 import { DecreaseStockUseCase } from '../../stock/use-cases/decrease-stock.usecase';
+import { SendOrderConfirmationUseCase } from '../../email/use-cases/send-order-confirmation.usecase';
 import { PAYMENT_REPOSITORY } from '../../../domain/payments/repositories/payment.repository';
 import { ORDER_REPOSITORY } from '../../../domain/orders/repositories/order.repository';
 
@@ -15,7 +16,7 @@ function pendingPayment(orderId = 'ord-1') {
 function pendingOrder(id = 'ord-1', items: any[] = []) {
   return Order.reconstitute({
     id, userId: 'u-1', addressId: null, status: OrderStatus.PENDING,
-    origin: OrderOrigin.WEB, totalAmount: 200, trackingCode: null, shippingLabel: null,
+    origin: OrderOrigin.WEB, deliveryMethod: DeliveryMethod.SHIPPING, totalAmount: 200, trackingCode: null, shippingLabel: null,
     customerNotes: null, adminNotes: null,
     items, createdAt: new Date(), updatedAt: new Date(),
   });
@@ -37,6 +38,7 @@ describe('ApprovePaymentUseCase', () => {
         { provide: PAYMENT_REPOSITORY,  useValue: mockPaymentRepo },
         { provide: ORDER_REPOSITORY,    useValue: mockOrderRepo },
         { provide: DecreaseStockUseCase, useValue: mockDecreaseStock },
+        { provide: SendOrderConfirmationUseCase, useValue: { execute: jest.fn().mockResolvedValue(undefined) } },
       ],
     }).compile();
     useCase = module.get(ApprovePaymentUseCase);

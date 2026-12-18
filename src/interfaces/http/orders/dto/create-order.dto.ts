@@ -1,5 +1,6 @@
-import { IsArray, IsUUID, IsInt, Min, ValidateNested, IsOptional } from 'class-validator';
+import { IsArray, IsUUID, IsInt, Min, ValidateNested, IsOptional, IsEnum } from 'class-validator';
 import { Type } from 'class-transformer';
+import { DeliveryMethod } from '../../../../domain/orders/entities/order.entity';
 
 class OrderItemDto {
   @IsUUID() variantId: string;
@@ -11,4 +12,6 @@ export class CreateOrderDto {
   items: OrderItemDto[];
 
   @IsOptional() @IsUUID() addressId?: string;
+
+  @IsOptional() @IsEnum(DeliveryMethod) deliveryMethod?: DeliveryMethod;
 }

@@ -258,12 +258,18 @@ enum OrderOrigin {
   CASH
 }
 
+enum DeliveryMethod {
+  SHIPPING
+  PICKUP
+}
+
 model Order {
   id          String      @id @default(uuid())
   userId      String
   addressId   String?
   status      OrderStatus @default(PENDING)
   origin      OrderOrigin @default(WEB)
+  deliveryMethod DeliveryMethod @default(SHIPPING)
   totalAmount Decimal     @db.Decimal(10, 2)
 
   trackingCode  String?

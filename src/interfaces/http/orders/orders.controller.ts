@@ -42,7 +42,7 @@ export class OrdersController {
   @Post()
   @Audit({ action: 'ORDER_CREATE', resource: 'orders' })
   create(@Body() dto: CreateOrderDto, @CurrentUser() user: { id: string }) {
-    return this.createOrder.execute({ userId: user.id, items: dto.items, addressId: dto.addressId });
+    return this.createOrder.execute({ userId: user.id, items: dto.items, addressId: dto.addressId, deliveryMethod: dto.deliveryMethod });
   }
 
   @Get('my')
