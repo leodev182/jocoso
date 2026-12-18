@@ -10,6 +10,7 @@ export interface UpdateProductCommand {
   brand?: string;
   status?: ProductStatus;
   featured?: boolean;
+  images?: string[];
 }
 
 @Injectable()
@@ -26,6 +27,7 @@ export class UpdateProductUseCase {
     if (cmd.brand !== undefined) product.updateBrand(cmd.brand || null);
     if (cmd.status !== undefined) product.updateStatus(cmd.status);
     if (cmd.featured !== undefined) product.setFeatured(cmd.featured);
+    if (cmd.images !== undefined) product.setImages(cmd.images);
 
     await this.repo.update(product);
   }

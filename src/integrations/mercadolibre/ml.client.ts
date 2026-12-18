@@ -43,6 +43,14 @@ export interface MlItemDetail {
   thumbnail: string;
   pictures: { id: string; secure_url: string }[];
   variations: MlVariationDetail[];
+  seller_id?: number;
+  status?: string;
+}
+
+export interface MlCatalogProduct {
+  id: string;
+  name: string;
+  pictures: { id: string; url: string }[];
 }
 
 @Injectable()
@@ -110,26 +118,50 @@ export class MlClient {
     return this.get<MlItemDetail>(`/items/${mlItemId}`);
   }
 
+  // Busca publicaciones propias por nombre, SKU o ID (MLC...). Incluye pausadas e
+  // ítems de catálogo propios; excluye las cerradas.
   async searchSellerItems(query: string, limit = 10): Promise<MlItemDetail[]> {
     const sellerId = await this.auth.getStoredSellerId();
     if (!sellerId) throw new ServiceUnavailableException('ML no conectado. Autoriza la cuenta primero desde el módulo MercadoLibre.');
-    const token = await this.auth.getValidToken(sellerId);
+    const q = query.trim();
+    if (!q) return [];
 
-    const searchRes = await fetch(
-      `${this.baseUrl}/users/${sellerId}/items/search?q=${encodeURIComponent(query)}&status=active&limit=${limit}`,
-      { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } },
-    );
-    if (!searchRes.ok) throw new BadRequestException(`ML search failed: ${await searchRes.text()}`);
-    const { results }: { results: string[] } = await searchRes.json();
-    if (!results?.length) return [];
+    if (/^MLC\d+$/i.test(q)) {
+      const item = await this.get<MlItemDetail>(`/items/${q.toUpperCase()}`).catch(() => null);
+      return item && String(item.seller_id) === String(sellerId) ? [item] : [];
+    }
 
-    const detailRes = await fetch(
-      `${this.baseUrl}/items?ids=${results.join(',')}`,
-      { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } },
+    const base = `/users/${sellerId}/items/search?limit=${limit}`;
+    const [byTitle, bySku] = await Promise.all([
+      this.get<{ results: string[] }>(`${base}&q=${encodeURIComponent(q)}`),
+      this.get<{ results: string[] }>(`${base}&seller_sku=${encodeURIComponent(q)}`).catch(() => ({ results: [] as string[] })),
+    ]);
+    const ids = [...new Set([...(bySku.results ?? []), ...(byTitle.results ?? [])])].slice(0, 20);
+    if (!ids.length) return [];
+
+    const rows = await this.get<{ code: number; body: MlItemDetail }[]>(`/items?ids=${ids.join(',')}`);
+    return rows
+      .filter(r => r.code === 200 && r.body.status !== 'closed')
+      .map(r => r.body);
+  }
+
+  // Busca en el catálogo de ML (productos de catálogo, no publicaciones).
+  // Sirve para obtener imágenes cuando no hay publicación propia que vincular.
+  async searchCatalogProducts(query: string, limit = 10): Promise<MlCatalogProduct[]> {
+    const q = query.trim();
+    if (!q) return [];
+
+    if (/^MLC\d+$/i.test(q)) {
+      const product = await this.get<MlCatalogProduct>(`/products/${q.toUpperCase()}`).catch(() => null);
+      return product ? [product] : [];
+    }
+
+    const { results } = await this.get<{ results: MlCatalogProduct[] }>(
+      `/products/search?status=active&site_id=MLC&q=${encodeURIComponent(q)}&limit=${limit}`,
     );
-    if (!detailRes.ok) throw new BadRequestException(`ML items fetch failed: ${await detailRes.text()}`);
-    const rows: { code: number; body: MlItemDetail }[] = await detailRes.json();
-    return rows.filter(r => r.code === 200).map(r => r.body);
+    return (results ?? [])
+      .map(p => ({ id: p.id, name: p.name, pictures: (p.pictures ?? []).filter(pic => pic.url) }))
+      .filter(p => p.pictures.length);
   }
 
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {

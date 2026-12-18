@@ -128,6 +128,16 @@ export class MlController {
     return { items };
   }
 
+  // ─── Admin: search ML catalog products (imágenes cuando no hay publicación) ──
+
+  @Get('catalog')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  async searchCatalog(@Query('search') search: string) {
+    const products = await this.mlClient.searchCatalogProducts(search ?? '');
+    return { products };
+  }
+
   // ─── Admin: link product to existing ML item ───────────────────────────────
 
   @Post('products/:productId/link')

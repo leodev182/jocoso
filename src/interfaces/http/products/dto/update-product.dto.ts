@@ -1,4 +1,4 @@
-import { IsOptional, IsString, IsEnum, IsBoolean } from 'class-validator';
+import { IsOptional, IsString, IsEnum, IsBoolean, IsArray, IsUrl } from 'class-validator';
 import { ProductStatus } from '../../../../domain/products/entities/product.entity';
 
 export class UpdateProductDto {
@@ -19,4 +19,7 @@ export class UpdateProductDto {
 
   @IsOptional() @IsBoolean()
   featured?: boolean;
+
+  @IsOptional() @IsArray() @IsUrl({}, { each: true })
+  images?: string[];
 }
