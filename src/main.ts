@@ -1,4 +1,5 @@
 import { NestFactory, HttpAdapterHost } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Logger } from 'nestjs-pino';
@@ -11,7 +12,7 @@ import { SentryExceptionFilter } from './infrastructure/monitoring/sentry-except
 initSentry();
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     cors: {
       origin: (process.env.ALLOWED_ORIGINS ?? 'http://localhost:3000').split(','),
       credentials: true,
@@ -20,6 +21,10 @@ async function bootstrap() {
     },
   });
   const config = app.get(ConfigService);
+
+  // Detrás de un solo proxy (nginx): req.ip pasa a ser la IP real del visitante.
+  // Sin esto el throttler veía a todos con la IP de nginx y los límites eran compartidos.
+  app.set('trust proxy', 1);
 
   app.use(helmet());
 

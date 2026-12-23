@@ -19,7 +19,7 @@ export class AuditInterceptor implements NestInterceptor {
     const userId: string | undefined = req.user?.id;
     if (!userId) return next.handle();
 
-    const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ?? req.ip;
+    const ip: string | undefined = req.ip;
     const userAgent = req.headers['user-agent'] as string | undefined;
 
     return next.handle().pipe(
