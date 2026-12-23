@@ -8,6 +8,7 @@ import {
   OwnerOrderNotificationData,
   OwnerConcursoNotificationData,
   ContactMessageEmailData,
+  LoginCodeEmailData,
 } from '../../application/email/ports/email.port';
 import {
   buildOrderConfirmationHtml,
@@ -20,6 +21,8 @@ import {
   buildOwnerConcursoNotificationSubject,
   buildContactMessageHtml,
   buildContactMessageSubject,
+  buildLoginCodeHtml,
+  buildLoginCodeSubject,
 } from './email.template';
 
 @Injectable()
@@ -104,5 +107,19 @@ export class ResendEmailService implements IEmailService {
       throw new Error(`Resend error: ${error.message}`);
     }
     this.logger.log('Contact message forwarded to owner');
+  }
+
+  async sendLoginCode(data: LoginCodeEmailData): Promise<void> {
+    const { error } = await this.resend.emails.send({
+      from: this.from,
+      to: data.email,
+      subject: buildLoginCodeSubject(data.code),
+      html: buildLoginCodeHtml(data),
+    });
+    if (error) {
+      this.logger.error(`Failed to send login code: ${JSON.stringify(error)}`);
+      throw new Error(`Resend error: ${error.message}`);
+    }
+    this.logger.log('Login code sent');
   }
 }

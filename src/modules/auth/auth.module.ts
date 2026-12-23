@@ -11,6 +11,7 @@ import { REFRESH_TOKEN_REPOSITORY } from '../../domain/auth/repositories/refresh
 // Application
 import { RegisterUseCase } from '../../application/auth/use-cases/register.usecase';
 import { LoginUseCase } from '../../application/auth/use-cases/login.usecase';
+import { LoginChallengeService } from '../../infrastructure/security/login-challenge.service';
 import { GoogleLoginUseCase } from '../../application/auth/use-cases/google-login.usecase';
 import { GOOGLE_VERIFIER } from '../../application/auth/ports/google-verifier';
 import { RefreshUseCase } from '../../application/auth/use-cases/refresh.usecase';
@@ -52,6 +53,7 @@ import { AuthController } from '../../interfaces/http/auth/auth.controller';
     // Application use cases
     RegisterUseCase,
     LoginUseCase,
+    LoginChallengeService,
     GoogleLoginUseCase,
     RefreshUseCase,
     LogoutUseCase,

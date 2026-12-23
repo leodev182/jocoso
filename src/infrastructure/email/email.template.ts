@@ -1,4 +1,4 @@
-import { OrderConfirmationEmailData, ConcursoEmailInfo, ConcursoGanadorEmailData, OwnerOrderNotificationData, OwnerConcursoNotificationData, ContactMessageEmailData } from '../../application/email/ports/email.port';
+import { OrderConfirmationEmailData, ConcursoEmailInfo, ConcursoGanadorEmailData, OwnerOrderNotificationData, OwnerConcursoNotificationData, ContactMessageEmailData, LoginCodeEmailData } from '../../application/email/ports/email.port';
 
 const ORIGIN_LABEL: Record<string, string> = {
   WEB: 'MercadoPago',
@@ -399,6 +399,33 @@ export function buildContactMessageHtml(data: ContactMessageEmailData): string {
           <p style="margin:0 0 8px;font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:0.06em;">Mensaje</p>
           <p style="margin:0;font-size:14px;line-height:1.6;color:#e2e8f0;">${message}</p>
           <p style="margin:20px 0 0;font-size:12px;color:#64748b;">Responde este correo para contestarle directamente al cliente.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+export function buildLoginCodeSubject(code: string): string {
+  return `${code} es tu código para entrar a ops.jocoso.cl`;
+}
+
+export function buildLoginCodeHtml(data: LoginCodeEmailData): string {
+  const greeting = data.name ? `Hola ${escapeHtml(data.name)},` : 'Hola,';
+  return `<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"/><title>Código de acceso · jocoso.cl</title></head>
+<body style="margin:0;padding:0;background-color:#0d0f14;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#0d0f14;">
+    <tr><td align="center" style="padding:32px 16px;">
+      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background-color:#111318;border-radius:16px;border:1px solid rgba(46,230,255,0.15);">
+        <tr><td style="padding:28px 32px;">
+          <p style="margin:0 0 4px;font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.08em;">OPS.JOCOSO.CL · Inicio de sesión</p>
+          <p style="margin:0 0 20px;font-size:15px;color:#e2e8f0;">${greeting} este es tu código para entrar al panel:</p>
+          <p style="margin:0 0 20px;font-size:34px;font-weight:800;letter-spacing:0.35em;color:#2EE6FF;font-family:'JetBrains Mono',Menlo,monospace;">${data.code}</p>
+          <p style="margin:0 0 8px;font-size:13px;color:#94a3b8;">Vence en ${data.expiresMinutes} minutos y sirve una sola vez.</p>
+          <p style="margin:0;font-size:13px;color:#94a3b8;">Si no fuiste tú, alguien tiene tu contraseña: cámbiala de inmediato. Sin este código no puede entrar.</p>
         </td></tr>
       </table>
     </td></tr>

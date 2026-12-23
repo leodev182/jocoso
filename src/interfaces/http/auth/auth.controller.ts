@@ -14,6 +14,7 @@ import { JwtAuthGuard } from '../../../infrastructure/security/guards/jwt-auth.g
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { VerifyLoginCodeDto, ResendLoginCodeDto } from './dto/login-code.dto';
 import { GoogleLoginDto } from './dto/google-login.dto';
 import { RefreshDto } from './dto/refresh.dto';
 import { Verify2faDto } from './dto/verify-2fa.dto';
@@ -44,6 +45,18 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   handleLogin(@Body() dto: LoginDto) {
     return this.login.execute(dto.email, dto.password);
+  }
+
+  @Post('login/verify')
+  @HttpCode(HttpStatus.OK)
+  handleLoginVerify(@Body() dto: VerifyLoginCodeDto) {
+    return this.login.verifyCode(dto.challengeId, dto.code);
+  }
+
+  @Post('login/resend')
+  @HttpCode(HttpStatus.OK)
+  handleLoginResend(@Body() dto: ResendLoginCodeDto) {
+    return this.login.resendCode(dto.challengeId);
   }
 
   @Post('google')

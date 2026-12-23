@@ -62,12 +62,20 @@ export interface ContactMessageEmailData {
   message: string;
 }
 
+export interface LoginCodeEmailData {
+  email: string;
+  name: string | null;
+  code: string;
+  expiresMinutes: number;
+}
+
 export interface IEmailService {
   sendOrderConfirmation(data: OrderConfirmationEmailData): Promise<void>;
   sendConcursoGanador(data: ConcursoGanadorEmailData): Promise<void>;
   sendOwnerOrderNotification(data: OwnerOrderNotificationData): Promise<void>;
   sendOwnerConcursoNotification(data: OwnerConcursoNotificationData): Promise<void>;
   sendContactMessage(data: ContactMessageEmailData): Promise<void>;
+  sendLoginCode(data: LoginCodeEmailData): Promise<void>;
 }
 
 export const EMAIL_SERVICE = Symbol('IEmailService');
