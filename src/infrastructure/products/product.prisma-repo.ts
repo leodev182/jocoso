@@ -45,6 +45,18 @@ export class ProductPrismaRepository implements IProductRepository {
     return { products: rows.map((r) => this.toEntity(r)), total };
   }
 
+  async findPublicBySlugOrId(slugOrId: string): Promise<Product | null> {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slugOrId);
+    const row = await this.prisma.product.findFirst({
+      where: {
+        status: 'ACTIVE',
+        deletedAt: null,
+        OR: isUuid ? [{ slug: slugOrId }, { id: slugOrId }] : [{ slug: slugOrId }],
+      },
+    });
+    return row ? this.toEntity(row) : null;
+  }
+
   async save(product: Product): Promise<void> {
     const d = product.toPersistence();
     await this.prisma.product.create({

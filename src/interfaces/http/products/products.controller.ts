@@ -67,6 +67,13 @@ export class ProductsController {
     });
   }
 
+  @Get('storefront/:slug')
+  async getStorefrontProduct(@Param('slug') slug: string) {
+    const product = await this.listStorefront.getBySlugOrId(slug);
+    this.trackView.track(product.id);
+    return product;
+  }
+
   @Get(':id')
   getById(@Param('id', ParseUUIDPipe) id: string, @Request() req: any) {
     this.trackView.track(id, req.user?.id);
