@@ -14,9 +14,10 @@ import { AddressPrismaRepository } from '../../infrastructure/auth/address.prism
 import { UserPrismaRepository } from '../../infrastructure/auth/user.prisma-repo';
 import { OrdersController } from '../../interfaces/http/orders/orders.controller';
 import { ProductsModule } from '../products/products.module';
+import { StockModule } from '../stock/stock.module';
 
 @Module({
-  imports: [ProductsModule],
+  imports: [ProductsModule, StockModule],
   controllers: [OrdersController],
   providers: [
     OrderDomainService,

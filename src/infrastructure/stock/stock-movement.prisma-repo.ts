@@ -22,6 +22,11 @@ export class StockMovementPrismaRepository implements IStockMovementRepository {
     return rows.map((r) => this.toEntity(r));
   }
 
+  async findByReferenceId(referenceId: string): Promise<StockMovement[]> {
+    const rows = await this.prisma.stockMovement.findMany({ where: { referenceId } });
+    return rows.map((r) => this.toEntity(r));
+  }
+
   private toEntity(row: any): StockMovement {
     return StockMovement.reconstitute({
       id: row.id,

@@ -13,6 +13,7 @@ export interface IncreaseStockCommand {
   source: StockSource;
   referenceType: ReferenceType;
   referenceId?: string;
+  externalId?: string;
   userId?: string;
 }
 
@@ -26,6 +27,12 @@ export class IncreaseStockUseCase {
   ) {}
 
   async execute(cmd: IncreaseStockCommand): Promise<void> {
+    // Idempotency — if same external event already processed, skip
+    if (cmd.externalId) {
+      const existing = await this.movementRepo.findByExternalId(cmd.externalId);
+      if (existing) return;
+    }
+
     this.stockDomain.validateIncrease(cmd.quantity);
 
     const stock = await this.stockRepo.findByVariantId(cmd.variantId);
@@ -37,10 +44,17 @@ export class IncreaseStockUseCase {
       source: cmd.source,
       referenceType: cmd.referenceType,
       referenceId: cmd.referenceId,
+      externalId: cmd.externalId,
       userId: cmd.userId,
     });
 
-    await this.stockRepo.increase(cmd.variantId, cmd.quantity, movement);
+    try {
+      await this.stockRepo.increase(cmd.variantId, cmd.quantity, movement);
+    } catch (err) {
+      // Choque simultáneo por externalId único: si otro ya lo registró, está hecho
+      if (cmd.externalId && (await this.movementRepo.findByExternalId(cmd.externalId))) return;
+      throw err;
+    }
 
     if (this.syncQueue) {
       await this.syncQueue.add('sync-variant', { variantId: cmd.variantId });
