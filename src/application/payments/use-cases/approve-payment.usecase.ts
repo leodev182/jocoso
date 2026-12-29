@@ -6,7 +6,7 @@ import { PaymentStatus } from '../../../domain/payments/entities/payment.entity'
 import { IOrderRepository, ORDER_REPOSITORY } from '../../../domain/orders/repositories/order.repository';
 import { DecreaseStockUseCase } from '../../stock/use-cases/decrease-stock.usecase';
 import { StockSource, ReferenceType } from '../../../domain/stock/entities/stock-movement.entity';
-import { SendOrderConfirmationUseCase } from '../../email/use-cases/send-order-confirmation.usecase';
+import { SendOrderConfirmationUseCase, StockProblem } from '../../email/use-cases/send-order-confirmation.usecase';
 
 @Injectable()
 export class ApprovePaymentUseCase {
@@ -38,15 +38,25 @@ export class ApprovePaymentUseCase {
     order.confirm();
     await this.orderRepo.update(order);
 
+    // El pago ya está cobrado: un fallo de stock no puede impedir los avisos
+    const stockProblems: StockProblem[] = [];
     for (const item of order.getItems()) {
-      await this.decreaseStock.execute({
-        variantId: item.variantId,
-        quantity: item.quantity,
-        source: StockSource.WEB,
-        referenceType: ReferenceType.ORDER,
-        referenceId: order.getId(),
-        externalId: `web-payment-${paymentId}-${item.variantId}`,
-      });
+      try {
+        await this.decreaseStock.execute({
+          variantId: item.variantId,
+          quantity: item.quantity,
+          source: StockSource.WEB,
+          referenceType: ReferenceType.ORDER,
+          referenceId: order.getId(),
+          externalId: `web-payment-${paymentId}-${item.variantId}`,
+        });
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        this.logger.error(
+          `Stock decrease failed for order ${order.getId()}, variant ${item.variantId}, quantity ${item.quantity}: ${reason}`,
+        );
+        stockProblems.push({ variantId: item.variantId, quantity: item.quantity, reason });
+      }
     }
 
     // Fire-and-forget — email failure never blocks payment confirmation
@@ -58,6 +68,7 @@ export class ApprovePaymentUseCase {
         items: order.getItems(),
         createdAt: order.toPersistence().createdAt,
         paymentOrigin: order.getOrigin() as any,
+        stockProblems,
       })
       .catch((err) => this.logger.error(`Order confirmation email failed for ${order.getId()}: ${err?.message}`));
   }

@@ -22,15 +22,17 @@ function pendingOrder(id = 'ord-1', items: any[] = []) {
   });
 }
 
-const mockPaymentRepo   = { findById: jest.fn(), save: jest.fn(), update: jest.fn() };
+const mockPaymentRepo   = { findByOrderId: jest.fn(), save: jest.fn(), update: jest.fn() };
 const mockOrderRepo     = { findById: jest.fn(), save: jest.fn(), update: jest.fn(), findByUserId: jest.fn() };
 const mockDecreaseStock = { execute: jest.fn() };
+const mockSendConfirmation = { execute: jest.fn() };
 
 describe('ApprovePaymentUseCase', () => {
   let useCase: ApprovePaymentUseCase;
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockSendConfirmation.execute.mockResolvedValue(undefined);
     const module = await Test.createTestingModule({
       providers: [
         ApprovePaymentUseCase,
@@ -38,7 +40,7 @@ describe('ApprovePaymentUseCase', () => {
         { provide: PAYMENT_REPOSITORY,  useValue: mockPaymentRepo },
         { provide: ORDER_REPOSITORY,    useValue: mockOrderRepo },
         { provide: DecreaseStockUseCase, useValue: mockDecreaseStock },
-        { provide: SendOrderConfirmationUseCase, useValue: { execute: jest.fn().mockResolvedValue(undefined) } },
+        { provide: SendOrderConfirmationUseCase, useValue: mockSendConfirmation },
       ],
     }).compile();
     useCase = module.get(ApprovePaymentUseCase);
@@ -51,7 +53,7 @@ describe('ApprovePaymentUseCase', () => {
       { id: 'oi-2', orderId: 'ord-1', variantId: 'var-2', quantity: 1, price: 50 },
     ];
     const order = pendingOrder('ord-1', items);
-    mockPaymentRepo.findById.mockResolvedValue(payment);
+    mockPaymentRepo.findByOrderId.mockResolvedValue(payment);
     mockPaymentRepo.update.mockResolvedValue(undefined);
     mockOrderRepo.findById.mockResolvedValue(order);
     mockOrderRepo.update.mockResolvedValue(undefined);
@@ -73,15 +75,40 @@ describe('ApprovePaymentUseCase', () => {
     );
   });
 
+  it('si falla el stock de un ítem, no lanza, procesa los demás y avisa el problema', async () => {
+    const payment = pendingPayment('ord-1');
+    const items = [
+      { id: 'oi-1', orderId: 'ord-1', variantId: 'var-1', quantity: 2, price: 100 },
+      { id: 'oi-2', orderId: 'ord-1', variantId: 'var-2', quantity: 1, price: 50 },
+    ];
+    mockPaymentRepo.findByOrderId.mockResolvedValue(payment);
+    mockOrderRepo.findById.mockResolvedValue(pendingOrder('ord-1', items));
+    mockDecreaseStock.execute
+      .mockRejectedValueOnce(new UnprocessableEntityException('Insufficient stock'))
+      .mockResolvedValueOnce(undefined);
+
+    await expect(useCase.execute('ord-1', 'gw-1')).resolves.toBeUndefined();
+
+    expect(mockDecreaseStock.execute).toHaveBeenCalledTimes(2);
+    expect(mockDecreaseStock.execute).toHaveBeenLastCalledWith(
+      expect.objectContaining({ variantId: 'var-2', quantity: 1 }),
+    );
+    expect(mockSendConfirmation.execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        stockProblems: [{ variantId: 'var-1', quantity: 2, reason: 'Insufficient stock' }],
+      }),
+    );
+  });
+
   it('throws NotFoundException when payment not found', async () => {
-    mockPaymentRepo.findById.mockResolvedValue(null);
+    mockPaymentRepo.findByOrderId.mockResolvedValue(null);
     await expect(useCase.execute('bad-id', 'gw-1')).rejects.toThrow(NotFoundException);
   });
 
   it('throws UnprocessableEntityException when payment is not PENDING', async () => {
     const payment = pendingPayment();
     payment.approve('gw-1');  // already APPROVED
-    mockPaymentRepo.findById.mockResolvedValue(payment);
+    mockPaymentRepo.findByOrderId.mockResolvedValue(payment);
 
     await expect(useCase.execute(payment.getId(), 'gw-2')).rejects.toThrow(UnprocessableEntityException);
     expect(mockPaymentRepo.update).not.toHaveBeenCalled();
@@ -89,7 +116,7 @@ describe('ApprovePaymentUseCase', () => {
 
   it('still updates payment even if order not found', async () => {
     const payment = pendingPayment();
-    mockPaymentRepo.findById.mockResolvedValue(payment);
+    mockPaymentRepo.findByOrderId.mockResolvedValue(payment);
     mockPaymentRepo.update.mockResolvedValue(undefined);
     mockOrderRepo.findById.mockResolvedValue(null);
 

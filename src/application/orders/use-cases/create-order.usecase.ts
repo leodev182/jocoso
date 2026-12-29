@@ -1,4 +1,4 @@
-import { Injectable, Inject, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { Injectable, Inject, NotFoundException, ForbiddenException, BadRequestException, UnprocessableEntityException } from '@nestjs/common';
 import { Order, OrderOrigin, DeliveryMethod } from '../../../domain/orders/entities/order.entity';
 import { IOrderRepository, ORDER_REPOSITORY } from '../../../domain/orders/repositories/order.repository';
 import { OrderDomainService } from '../../../domain/orders/services/order.domain.service';
@@ -33,10 +33,22 @@ export class CreateOrderUseCase {
       }
     }
 
+    // Total pedido por variante: la misma puede venir en varios ítems
+    const requested = new Map<string, number>();
+    for (const item of cmd.items) {
+      requested.set(item.variantId, (requested.get(item.variantId) ?? 0) + item.quantity);
+    }
+
     const resolvedItems = await Promise.all(
       cmd.items.map(async (item) => {
         const variant = await this.variantRepo.findById(item.variantId);
         if (!variant) throw new NotFoundException(`Variant ${item.variantId} not found`);
+        // Solo valida: el stock se descuenta al aprobarse el pago
+        if (requested.get(item.variantId)! > variant.getStock()) {
+          throw new UnprocessableEntityException(
+            `No hay stock suficiente del producto ${variant.getSku()}. Unidades disponibles: ${variant.getStock()}.`,
+          );
+        }
         return { variantId: item.variantId, quantity: item.quantity, price: variant.getPrice() };
       }),
     );

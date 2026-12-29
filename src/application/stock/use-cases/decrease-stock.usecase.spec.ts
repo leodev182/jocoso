@@ -58,19 +58,10 @@ describe('DecreaseStockUseCase', () => {
     expect(mockStockRepo.decreaseWithLock).not.toHaveBeenCalled();
   });
 
-  it('bloquea venta WEB cuando el restante quedaría bajo la reserva ML', async () => {
-    // stock=4, pide=2 → remaining=2 < 3 → bloqueado
-    mockStockRepo.findByVariantId.mockResolvedValue(Stock.reconstitute('v-1', 4));
-    await expect(useCase.execute({ ...baseCmd, source: StockSource.WEB, quantity: 2 }))
-      .rejects.toThrow(UnprocessableEntityException);
-    expect(mockStockRepo.decreaseWithLock).not.toHaveBeenCalled();
-  });
-
-  it('permite venta ML aunque consuma la reserva', async () => {
-    // stock=3, fuente ML → sin restricción de reserva
-    mockStockRepo.findByVariantId.mockResolvedValue(Stock.reconstitute('v-1', 3));
+  it('permite que una venta WEB lleve el stock a 0', async () => {
+    mockStockRepo.findByVariantId.mockResolvedValue(Stock.reconstitute('v-1', 2));
     mockStockRepo.decreaseWithLock.mockResolvedValue(undefined);
-    await expect(useCase.execute({ ...baseCmd, source: StockSource.ML, quantity: 3 })).resolves.not.toThrow();
+    await expect(useCase.execute({ ...baseCmd, source: StockSource.WEB, quantity: 2 })).resolves.not.toThrow();
     expect(mockStockRepo.decreaseWithLock).toHaveBeenCalledTimes(1);
   });
 

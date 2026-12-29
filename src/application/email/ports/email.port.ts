@@ -39,6 +39,7 @@ export interface OwnerOrderNotificationData {
   createdAt: Date;
   paymentOrigin?: string;
   items: Array<{ productName: string | null; sku: string; quantity: number; price: number }>;
+  stockProblems?: Array<{ productName: string | null; sku: string; quantity: number; reason: string }>;
 }
 
 export interface OwnerConcursoNotificationData {

@@ -70,7 +70,7 @@ export class ResendEmailService implements IEmailService {
     const { error } = await this.resend.emails.send({
       from: this.from,
       to: this.ownerEmail,
-      subject: buildOwnerOrderNotificationSubject(data.orderId, data.totalAmount),
+      subject: buildOwnerOrderNotificationSubject(data.orderId, data.totalAmount, !!data.stockProblems?.length),
       html: buildOwnerOrderNotificationHtml(data),
     });
     if (error) {

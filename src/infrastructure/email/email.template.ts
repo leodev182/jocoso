@@ -235,8 +235,9 @@ export function buildConcursoGanadorHtml(data: ConcursoGanadorEmailData): string
 
 // ─── Owner notifications ──────────────────────────────────────────────────────
 
-export function buildOwnerOrderNotificationSubject(orderId: string, total: number): string {
-  return `💰 Nueva venta · #${orderId.slice(0, 8).toUpperCase()} · ${formatCLP(total)}`;
+export function buildOwnerOrderNotificationSubject(orderId: string, total: number, hasStockProblems = false): string {
+  const prefix = hasStockProblems ? '⚠️ Revisar stock · ' : '';
+  return `${prefix}💰 Nueva venta · #${orderId.slice(0, 8).toUpperCase()} · ${formatCLP(total)}`;
 }
 
 export function buildOwnerOrderNotificationHtml(data: OwnerOrderNotificationData): string {
@@ -250,6 +251,14 @@ export function buildOwnerOrderNotificationHtml(data: OwnerOrderNotificationData
       <td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,0.06);color:#94a3b8;font-size:13px;text-align:center;">${i.quantity}</td>
       <td style="padding:8px 12px;border-bottom:1px solid rgba(255,255,255,0.06);color:#e2e8f0;font-size:13px;text-align:right;">${formatCLP(i.price)}</td>
     </tr>`).join('');
+  const stockAlert = data.stockProblems?.length ? `
+          <div style="margin-bottom:20px;padding:14px;background:rgba(239,68,68,0.1);border:1px solid #ef4444;border-radius:8px;color:#fecaca;font-size:13px;">
+            <p style="margin:0 0 8px;font-weight:700;">⚠️ Revisar stock</p>
+            <p style="margin:0 0 8px;">La venta está pagada, pero hubo un error al descontar el stock de estos productos. Revisa en ops si se descontó antes de ajustarlo a mano.</p>
+            <ul style="margin:0;padding-left:18px;">${data.stockProblems.map(p => `
+              <li>${escapeHtml(p.productName ?? p.sku)} (SKU ${escapeHtml(p.sku)}) · Cantidad: ${p.quantity} · Motivo: ${escapeHtml(p.reason)}</li>`).join('')}
+            </ul>
+          </div>` : '';
 
   return `<!DOCTYPE html>
 <html lang="es">
@@ -264,7 +273,7 @@ export function buildOwnerOrderNotificationHtml(data: OwnerOrderNotificationData
             <p style="margin:4px 0 0;font-size:18px;font-weight:700;color:#2EE6FF;">💰 Nueva venta · #${shortId}</p>
           </td>
         </tr>
-        <tr><td style="padding:24px 32px;">
+        <tr><td style="padding:24px 32px;">${stockAlert}
           <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;background:rgba(255,255,255,0.03);border-radius:8px;border:1px solid rgba(255,255,255,0.07);">
             <tr>
               <td style="padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.06);font-size:13px;color:#64748b;width:120px;">Cliente</td>
